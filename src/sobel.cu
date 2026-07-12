@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include <math.h>
 
-// CUDA Kernel for Sobel Edge Detection
 __global__ void sobelEdgeKernel(unsigned char *d_in, unsigned char *d_out, int width, int height) {
     int col = blockIdx.x * blockDim.x + threadIdx.x;
     int row = blockIdx.y * blockDim.y + threadIdx.y;
@@ -22,4 +21,27 @@ __global__ void sobelEdgeKernel(unsigned char *d_in, unsigned char *d_out, int w
     }
     int magnitude = (int)sqrtf((sumX * sumX) + (sumY * sumY));
     d_out[row * width + col] = (unsigned char)(magnitude > 255 ? 255 : magnitude);
+}
+
+int main() {
+    // 16x16 test implementation
+    const int width = 16, height = 16;
+    size_t size = width * height * sizeof(unsigned char);
+    unsigned char *h_in = (unsigned char*)malloc(size);
+    unsigned char *h_out = (unsigned char*)malloc(size);
+
+    for (int i = 0; i < width * height; i++) h_in[i] = (i % 256);
+
+    unsigned char *d_in, *d_out;
+    cudaMalloc(&d_in, size); cudaMalloc(&d_out, size);
+    cudaMemcpy(d_in, h_in, size, cudaMemcpyHostToDevice);
+
+    dim3 blockSize(16, 16); dim3 gridSize(1, 1);
+    sobelEdgeKernel<<<gridSize, blockSize>>>(d_in, d_out, width, height);
+    
+    cudaMemcpy(h_out, d_out, size, cudaMemcpyDeviceToHost);
+    printf("Sobel Kernel Executed Successfully.\n");
+
+    cudaFree(d_in); cudaFree(d_out); free(h_in); free(h_out);
+    return 0;
 }
