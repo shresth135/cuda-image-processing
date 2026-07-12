@@ -24,7 +24,6 @@ __global__ void sobelEdgeKernel(unsigned char *d_in, unsigned char *d_out, int w
 }
 
 int main() {
-    // 16x16 test implementation
     const int width = 16, height = 16;
     size_t size = width * height * sizeof(unsigned char);
     unsigned char *h_in = (unsigned char*)malloc(size);
