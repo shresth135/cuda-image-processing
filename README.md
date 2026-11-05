@@ -1,18 +1,20 @@
 # CUDA Image Processing
 
-High-performance image processing pipeline utilizing NVIDIA CUDA for parallel computing. This project implements advanced spatial domain filtering, including Sobel edge detection and Gaussian smoothing, demonstrating massive performance gains over CPU-based processing[cite: 1].
+High-performance image processing pipeline utilizing NVIDIA CUDA for parallel computing. This project implements advanced spatial domain filtering, including Sobel edge detection and Gaussian smoothing, demonstrating massive performance gains over CPU-based processing.
 
 ## 🚀 Key Features
-* **Parallel Edge Detection**: Custom CUDA kernels for efficient Sobel edge detection[cite: 1].
-* **Gaussian Blur Filtering**: High-performance spatial domain image smoothing using a 3x3 Gaussian convolution kernel[cite: 1].
-* **Performance Analysis**: Benchmarking suite comparing CPU vs. GPU memory latency and computation speed[cite: 1].
-* **Optimization**: Leveraging shared memory and thread-block parallelism for up to 135x speedup[cite: 1].
+* **Parallel Edge Detection**: Custom CUDA kernels for efficient Sobel edge detection.
+* **Gaussian Blur Filtering**: High-performance spatial domain image smoothing using a 3x3 Gaussian convolution kernel.
+* **Performance Analysis**: Benchmarking suite comparing CPU and GPU computation time from 512×512 to 4096×4096.
+* **Optimization**: One thread per pixel in 16×16 thread blocks, for up to a 135.6× kernel speedup at 1024×1024 (shared-memory tiling planned).
 
 ## 📊 Performance Benchmarks
 | Resolution | CPU Time (ms) | GPU Time (ms) | Speedup Factor |
 | :--- | :--- | :--- | :--- |
 | 512x512 | 26.0 | 0.3 | 100.7x |
 | 1024x1024 | 112.7 | 0.8 | **135.6x** |
+
+GPU times cover the kernel only (measured with CUDA events) and exclude host↔device memory transfers.
 
 ## 🛠 Prerequisites
 * NVIDIA GPU
