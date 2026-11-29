@@ -56,18 +56,36 @@ void runBenchmark(int width, int height) {
 
     unsigned char *d_in, *d_out;
     cudaMalloc(&d_in, size); cudaMalloc(&d_out, size);
-    cudaMemcpy(d_in, h_in, size, cudaMemcpyHostToDevice);
-    
-    cudaEvent_t startG, stopG;
-    cudaEventCreate(&startG); cudaEventCreate(&stopG);
-    cudaEventRecord(startG);
+    unsigned char* h_out_gpu = new unsigned char[totalPixels];
+
+    cudaEvent_t startT, stopT, startK, stopK;
+    cudaEventCreate(&startT); cudaEventCreate(&stopT);
+    cudaEventCreate(&startK); cudaEventCreate(&stopK);
     dim3 threads(16, 16); dim3 blocks((width + 15) / 16, (height + 15) / 16);
+
+    // Warm-up launch so one-time CUDA initialization is not timed.
     processSobelGPU<<<blocks, threads>>>(d_in, d_out, width, height);
-    cudaEventRecord(stopG); cudaEventSynchronize(stopG);
-    
-    float gpuTime;
-    cudaEventElapsedTime(&gpuTime, startG, stopG);
-    std::cout << width << "x" << height << " | CPU: " << cpuTime << "ms | GPU: " << gpuTime << "ms | Speedup: " << cpuTime/gpuTime << "x" << std::endl;
+    cudaDeviceSynchronize();
+
+    // Total GPU time: host->device copy + kernel + device->host copy.
+    cudaEventRecord(startT);
+    cudaMemcpy(d_in, h_in, size, cudaMemcpyHostToDevice);
+    cudaEventRecord(startK);
+    processSobelGPU<<<blocks, threads>>>(d_in, d_out, width, height);
+    cudaEventRecord(stopK);
+    cudaMemcpy(h_out_gpu, d_out, size, cudaMemcpyDeviceToHost);
+    cudaEventRecord(stopT);
+    cudaEventSynchronize(stopT);
+
+    float computeTime, totalTime;
+    cudaEventElapsedTime(&computeTime, startK, stopK);  // kernel only
+    cudaEventElapsedTime(&totalTime, startT, stopT);    // includes transfers
+    std::cout << width << "x" << height
+              << " | CPU: " << cpuTime << "ms"
+              << " | GPU compute: " << computeTime << "ms"
+              << " | GPU total: " << totalTime << "ms"
+              << " | Speedup (CPU / total GPU): " << cpuTime / totalTime << "x" << std::endl;
+    delete[] h_out_gpu;
     cudaFree(d_in); cudaFree(d_out); delete[] h_in; delete[] h_out_cpu;
 }
 
